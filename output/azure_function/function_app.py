@@ -150,6 +150,11 @@ PAYMENT_INLINE = {
 
 # ── Note parsing ──────────────────────────────────────────────────────────────
 
+# List markers that Apple Notes (or the user) may put at the start of a line:
+# dashed/bulleted lists ("⁃", "-", "•", "◦"...) and numbered lists ("1.", "2)").
+# Without stripping them, the marker would be read as the Destino.
+LIST_MARKER_RE = re.compile(r"^(?:[-‐‑‒–—―⁃•◦▪▫●○·∙‣*]+\s*|\d+[.)]\s+)")
+
 def parse_note(note_text: str, year: int = None) -> list:
     """
     Parses note text in the format:
@@ -165,7 +170,7 @@ def parse_note(note_text: str, year: int = None) -> list:
     current_date = date.today().strftime(f"{year}-%m-%d")
 
     for raw_line in note_text.splitlines():
-        line = raw_line.strip()
+        line = LIST_MARKER_RE.sub("", raw_line.strip()).strip()
         if not line:
             continue
 
