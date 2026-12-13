@@ -31,6 +31,7 @@ protetor solar farmácia [higiene]: 38,90 Nubank
 ## Regras rápidas
 
 - **Data** → linha sozinha, formato `DD/MM`
+- **Listas** → pode escrever a nota como lista com marcadores (`⁃`, `-`, `•`) ou numerada (`1.`); o marcador é ignorado e não vira Destino
 - **`[categoria]`** → obrigatório (para preencher MOTIVO na planilha); tolerante a maiúsculas, plural e pequenos erros de digitação
 - **Forma de pagamento** (`pix`, `debito`, `papi`, `cami`...) → depois do banco; omitir = Cartão de Crédito
 - **`dinheiro`** no lugar do banco = pagamento em espécie
