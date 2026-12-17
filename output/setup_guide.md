@@ -47,7 +47,8 @@ protetor solar farmácia [higiene]: 38,90 Nubank
 
 **Gastos em outra moeda:** escreva `euro`/`eur`, `dolar`/`dol`/`usd` ou `lira`/`try` logo
 após o valor (ex: `50 euro Wise`). O Function converte para BRL automaticamente via
-[Frankfurter.app](https://www.frankfurter.app/) (API gratuita, cotação do BCE) e guarda
+[Frankfurter](https://frankfurter.dev/) (API gratuita, cotação do BCE; serviço reserva:
+[ExchangeRate-API](https://www.exchangerate-api.com/docs/free)) e guarda
 o valor original entre parênteses em Infos Extra.
 
 ---

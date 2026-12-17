@@ -85,7 +85,7 @@ A forma de pagamento vem depois do banco, com ou sem parênteses: `50 Nubank pap
 
 ## Gastos em outra moeda (conversão automática para BRL)
 
-Se o gasto foi feito em euro, dólar ou lira, escreva a moeda como uma palavra logo depois do valor (antes do banco). A automação converte automaticamente para reais usando a cotação do dia (API gratuita [Frankfurter.app](https://www.frankfurter.app/), câmbio oficial do Banco Central Europeu) e grava o valor **já em BRL** na coluna Valor. O valor original fica registrado entre parênteses na coluna Infos Extra.
+Se o gasto foi feito em euro, dólar ou lira, escreva a moeda como uma palavra logo depois do valor (antes do banco). A automação converte automaticamente para reais usando a cotação do dia (API gratuita [Frankfurter](https://frankfurter.dev/), câmbio oficial do Banco Central Europeu; se ela não responder, usa o serviço reserva [ExchangeRate-API](https://www.exchangerate-api.com/docs/free)) e grava o valor **já em BRL** na coluna Valor. O valor original fica registrado entre parênteses na coluna Infos Extra.
 
 ```
 jantar paris [saida]: 50 euro Wise (Pix)

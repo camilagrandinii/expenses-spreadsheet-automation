@@ -72,20 +72,51 @@ CURRENCY_MAP = {
     "lira":     "TRY", "liras":    "TRY", "try": "TRY",
 }
 
-FRANKFURTER_URL = "https://api.frankfurter.app/latest"
+# Exchange rates: Frankfurter (European Central Bank rates) first, then a backup service.
+# Frankfurter can take 10+ seconds on a request it has not cached yet, so we ask for
+# the plain 1-unit rate (shared by everyone, so more often cached) and allow a retry.
+# Worst case is 3 × RATE_TIMEOUT, kept under the ~60 s an Apple Shortcut waits.
+FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
+BACKUP_RATE_URL = "https://open.er-api.com/v6/latest/{currency}"
+RATE_TIMEOUT    = 15  # seconds per attempt
 
 
-def _convert_to_brl(valor: float, currency: str) -> float:
-    """Converts `valor` from `currency` (ISO code) to BRL using the free Frankfurter API (ECB rates)."""
-    if currency == "BRL":
-        return valor
+class ExchangeRateError(Exception):
+    """No exchange-rate service answered, so a foreign-currency value cannot be converted."""
+
+    def __init__(self, currency: str):
+        super().__init__(f"No exchange rate available for {currency}")
+        self.currency = currency
+
+
+def _rate_from_frankfurter(currency: str) -> float:
     r = requests.get(
         FRANKFURTER_URL,
-        params={"amount": valor, "from": currency, "to": "BRL"},
-        timeout=10,
+        params={"from": currency, "to": "BRL"},
+        timeout=RATE_TIMEOUT,
     )
     r.raise_for_status()
-    return round(r.json()["rates"]["BRL"], 2)
+    return float(r.json()["rates"]["BRL"])
+
+
+def _rate_from_backup(currency: str) -> float:
+    r = requests.get(BACKUP_RATE_URL.format(currency=currency), timeout=RATE_TIMEOUT)
+    r.raise_for_status()
+    data = r.json()
+    if data.get("result") != "success":
+        raise ValueError(f"Backup rate service answered: {data.get('error-type', data)}")
+    return float(data["rates"]["BRL"])
+
+
+def _get_brl_rate(currency: str) -> float:
+    """Returns how many BRL one unit of `currency` (ISO code) is worth today.
+    Tries Frankfurter twice, then the backup service; raises ExchangeRateError if all fail."""
+    for source in (_rate_from_frankfurter, _rate_from_frankfurter, _rate_from_backup):
+        try:
+            return source(currency)
+        except (requests.RequestException, KeyError, ValueError, TypeError):
+            continue
+    raise ExchangeRateError(currency)
 
 def _clean(text) -> str:
     """Trims leading/trailing spaces and collapses repeated spaces, so SUMIF-style
@@ -163,6 +194,7 @@ def parse_note(note_text: str, year: int = None) -> list:
 
     expenses = []
     current_date = date.today().strftime(f"{year}-%m-%d")
+    brl_rates = {}  # one rate lookup per currency per note
 
     for raw_line in note_text.splitlines():
         line = raw_line.strip()
@@ -216,8 +248,10 @@ def parse_note(note_text: str, year: int = None) -> list:
             rest = rest[1:]
 
         if moeda != "BRL":
+            if moeda not in brl_rates:
+                brl_rates[moeda] = _get_brl_rate(moeda)
             valor_original = valor
-            valor = _convert_to_brl(valor, moeda)
+            valor = round(valor * brl_rates[moeda], 2)
 
         # Check if the last word is an inline payment keyword (e.g. "pix", "crédito", "dinheiro", "papi")
         if rest and rest[-1].lower() in PAYMENT_INLINE:
@@ -498,6 +532,14 @@ def add_expenses(req: func.HttpRequest) -> func.HttpResponse:
 
     try:
         expenses = parse_note(note_text)
+    except ExchangeRateError as e:
+        return func.HttpResponse(
+            json.dumps({"error": (
+                f"Não consegui buscar a cotação de {e.currency} agora. "
+                "Nada foi gravado, tente de novo em 1 minuto."
+            )}, ensure_ascii=False),
+            status_code=503, mimetype="application/json", charset="utf-8",
+        )
     except Exception as e:
         return func.HttpResponse(
             json.dumps({"error": f"Failed to parse note: {e}"}),
