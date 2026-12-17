@@ -83,8 +83,12 @@ compras turquia [roupas]: 200 lira Nubank
 mercado ny [comida]: 30 dolar Inter
 ```
 
-A conversão usa a cotação do dia via [Frankfurter.app](https://www.frankfurter.app/)
-(API gratuita, câmbio oficial do Banco Central Europeu). O valor já convertido em
+A conversão usa a cotação do dia via [Frankfurter](https://frankfurter.dev/)
+(API gratuita, câmbio oficial do Banco Central Europeu). Se o Frankfurter não
+responder depois de duas tentativas, a cotação vem do serviço reserva
+[ExchangeRate-API](https://www.exchangerate-api.com/docs/free) (pode diferir um pouco).
+Se nenhum responder, nada é gravado e o Shortcut mostra um aviso para tentar de novo.
+O valor já convertido em
 BRL é o que vai para a planilha; o valor original fica registrado entre parênteses
 na coluna "Infos Extra" (ex: `paris (50.00 EUR)`).
 
